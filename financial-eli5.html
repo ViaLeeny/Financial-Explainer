@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial ELI5 - Prompt Engineering Demo</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #e0e0e0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #888;
+            font-size: 1rem;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card h2 {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #888;
+            margin-bottom: 12px;
+        }
+
+        /* API Key Input */
+        .api-key-input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            font-size: 0.95rem;
+        }
+
+        .api-key-input::placeholder {
+            color: #666;
+        }
+
+        /* Topic Selector */
+        select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        select option {
+            background: #1a1a2e;
+        }
+
+        /* Audience Buttons */
+        .audience-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .audience-btn {
+            flex: 1;
+            min-width: 120px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: transparent;
+            color: #e0e0e0;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .audience-btn:hover {
+            border-color: #e91e63;
+            background: rgba(233, 30, 99, 0.1);
+        }
+
+        .audience-btn.active {
+            border-color: #e91e63;
+            background: rgba(233, 30, 99, 0.2);
+            color: #fff;
+        }
+
+        /* Techniques Panel */
+        .techniques-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .technique-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .technique-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 13px;
+            transition: background 0.3s;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 20px;
+            height: 20px;
+            background: #666;
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        .technique-toggle input {
+            display: none;
+        }
+
+        .technique-toggle input:checked + .toggle-switch {
+            background: rgba(233, 30, 99, 0.4);
+        }
+
+        .technique-toggle input:checked + .toggle-switch::after {
+            left: 27px;
+            background: #e91e63;
+        }
+
+        .technique-label {
+            font-weight: 500;
+            color: #fff;
+        }
+
+        .technique-desc {
+            font-size: 0.8rem;
+            color: #888;
+            padding-left: 60px;
+        }
+
+        /* Temperature Slider */
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .slider {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #e91e63;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .slider-value {
+            min-width: 40px;
+            text-align: center;
+            font-weight: 600;
+            color: #e91e63;
+        }
+
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        /* Explain Button */
+        .explain-btn {
+            width: 100%;
+            padding: 16px;
+            border-radius: 8px;
+            border: none;
+            background: linear-gradient(135deg, #e91e63 0%, #9c27b0 100%);
+            color: #fff;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .explain-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(233, 30, 99, 0.4);
+        }
+
+        .explain-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Prompt Preview (Editable) */
+        .prompt-preview {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.8rem;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            min-height: 300px;
+            max-height: 400px;
+            overflow-y: auto;
+            color: #4fc3f7;
+            border: 1px solid rgba(79, 195, 247, 0.3);
+            resize: vertical;
+        }
+
+        .prompt-preview:focus {
+            outline: none;
+            border-color: #4fc3f7;
+            box-shadow: 0 0 10px rgba(79, 195, 247, 0.2);
+        }
+
+        .prompt-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .reset-btn {
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: transparent;
+            color: #888;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .reset-btn:hover {
+            border-color: #4fc3f7;
+            color: #4fc3f7;
+        }
+
+        /* Result */
+        .result {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 150px;
+            max-height: 400px;
+            overflow-y: auto;
+            line-height: 1.7;
+            font-size: 1rem;
+        }
+
+        .result.loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #888;
+        }
+
+        .result.error {
+            color: #ff5252;
+        }
+
+        /* Two column layout for prompt and result */
+        .output-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .output-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            border-top-color: #e91e63;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .tag {
+            display: inline-block;
+            background: rgba(233, 30, 99, 0.2);
+            color: #e91e63;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            margin-left: 8px;
+        }
+
+        .tag.green {
+            background: rgba(76, 175, 80, 0.2);
+            color: #4caf50;
+        }
+
+        .tag.blue {
+            background: rgba(33, 150, 243, 0.2);
+            color: #2196f3;
+        }
+
+        .tag.orange {
+            background: rgba(255, 152, 0, 0.2);
+            color: #ff9800;
+        }
+
+        /* Active techniques display */
+        .active-techniques {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Financial ELI5</h1>
+            <p class="subtitle">Advanced Prompt Engineering Demo - T-Mobile Financials</p>
+        </header>
+
+        <!-- API Key -->
+        <div class="card">
+            <h2>OpenAI API Key <span class="tag">Stored locally only</span></h2>
+            <input type="password" class="api-key-input" id="apiKey" placeholder="sk-...">
+        </div>
+
+        <!-- Topic Selector -->
+        <div class="card">
+            <h2>Financial Topic</h2>
+            <select id="topic">
+                <option value="balance-sheet">Balance Sheet</option>
+                <option value="free-cash-flow">Free Cash Flow</option>
+                <option value="ebitda">EBITDA</option>
+                <option value="options">Call/Put Options (5-Year Performance)</option>
+                <option value="annual-report">Annual Report Performance</option>
+            </select>
+        </div>
+
+        <!-- Audience Selector -->
+        <div class="card">
+            <h2>Explain Like I'm A...</h2>
+            <div class="audience-buttons">
+                <button class="audience-btn active" data-level="5-year-old">5 Year Old</button>
+                <button class="audience-btn" data-level="high-schooler">High Schooler</button>
+                <button class="audience-btn" data-level="college-student">College Student</button>
+                <button class="audience-btn" data-level="finance-pro">Finance Pro</button>
+            </div>
+        </div>
+
+        <!-- Advanced Techniques Panel -->
+        <div class="card">
+            <h2>Prompt Engineering Techniques <span class="tag green">Advanced</span></h2>
+            <div class="techniques-grid">
+                <!-- Few-Shot Examples -->
+                <div class="technique-item">
+                    <label class="technique-toggle">
+                        <input type="checkbox" id="fewShot">
+                        <span class="toggle-switch"></span>
+                        <span class="technique-label">Few-Shot Examples</span>
+                    </label>
+                    <span class="technique-desc">Include example Q&A pairs to guide the style</span>
+                </div>
+
+                <!-- Chain of Thought -->
+                <div class="technique-item">
+                    <label class="technique-toggle">
+                        <input type="checkbox" id="chainOfThought">
+                        <span class="toggle-switch"></span>
+                        <span class="technique-label">Chain-of-Thought</span>
+                    </label>
+                    <span class="technique-desc">Force step-by-step reasoning before answering</span>
+                </div>
+
+                <!-- Structured Output -->
+                <div class="technique-item">
+                    <label class="technique-toggle">
+                        <input type="checkbox" id="structuredOutput">
+                        <span class="toggle-switch"></span>
+                        <span class="technique-label">Structured Output</span>
+                    </label>
+                    <span class="technique-desc">Return response in JSON format</span>
+                </div>
+
+                <!-- Temperature -->
+                <div class="technique-item">
+                    <label class="technique-label">Temperature</label>
+                    <div class="slider-container">
+                        <input type="range" class="slider" id="temperature" min="0" max="1" step="0.1" value="0.7">
+                        <span class="slider-value" id="tempValue">0.7</span>
+                    </div>
+                    <div class="slider-labels">
+                        <span>Precise</span>
+                        <span>Creative</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Explain Button -->
+        <div class="card">
+            <button class="explain-btn" id="explainBtn">Explain It!</button>
+        </div>
+
+        <!-- Output -->
+        <div class="output-grid">
+            <div class="card">
+                <div class="prompt-controls">
+                    <h2>The Prompt <span class="tag">Editable</span></h2>
+                    <button class="reset-btn" id="resetPrompt">Reset to Generated</button>
+                </div>
+                <div class="active-techniques" id="activeTechniques"></div>
+                <textarea class="prompt-preview" id="promptPreview">Select a topic and audience level, then click "Explain It!" to see the crafted prompt here.</textarea>
+            </div>
+            <div class="card">
+                <h2>The Explanation</h2>
+                <div class="result" id="result">Your explanation will appear here...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Topic details for T-Mobile
+        const topicDetails = {
+            'balance-sheet': {
+                name: 'Balance Sheet',
+                context: `T-Mobile's balance sheet as of recent filings shows:
+- Total Assets: ~$208 billion
+- Total Liabilities: ~$178 billion
+- Stockholders' Equity: ~$30 billion
+- Major assets include spectrum licenses (~$90B), property/equipment (~$40B), and goodwill from Sprint merger (~$12B)
+- Major liabilities include long-term debt (~$72B) and operating lease liabilities`
+            },
+            'free-cash-flow': {
+                name: 'Free Cash Flow',
+                context: `T-Mobile's Free Cash Flow performance:
+- 2023: ~$13.5 billion FCF
+- 2022: ~$7.6 billion FCF
+- 2021: ~$5.6 billion FCF
+- Strong FCF growth driven by Sprint merger synergies and subscriber growth
+- FCF used for debt paydown, share buybacks, and network investment`
+            },
+            'ebitda': {
+                name: 'EBITDA',
+                context: `T-Mobile's EBITDA (Earnings Before Interest, Taxes, Depreciation & Amortization):
+- 2023: ~$29 billion adjusted EBITDA
+- 2022: ~$26 billion
+- 2021: ~$23 billion
+- EBITDA margin around 37-38%
+- Industry-leading profitability among US wireless carriers
+- Growth driven by scale from Sprint merger and cost synergies`
+            },
+            'options': {
+                name: 'Call/Put Options Performance',
+                context: `T-Mobile (TMUS) options and stock performance over 5 years:
+- Stock price: Rose from ~$75 (2019) to ~$160+ (2024), more than doubling
+- Call options would have been highly profitable given the strong uptrend
+- Put options generally would have lost money except during brief dips (COVID crash in March 2020, 2022 market correction)
+- Implied volatility typically ranges 20-35%
+- The Sprint merger (April 2020) was a major catalyst for the stock's rise`
+            },
+            'annual-report': {
+                name: 'Annual Report Performance',
+                context: `T-Mobile 2023 Annual Report Highlights:
+- Total Revenue: $78.6 billion (up 1.3% YoY)
+- Net Income: $8.3 billion (up from $2.6B in 2022)
+- Total Customers: 119.7 million (added 5.5M net customers)
+- Postpaid Phone Net Adds: 3.1 million (industry-leading)
+- 5G Coverage: 323 million people covered with Extended Range 5G
+- Sprint Merger Synergies: Achieved $7.5B in run-rate synergies (exceeded $5.4B target)
+- Shareholder Returns: $11.8B returned via buybacks and dividends
+- Network Investment: $9.8B capex in network infrastructure
+- Employee Count: ~71,000 employees
+- Key Strategic Wins: Fastest 5G network, highest customer satisfaction among major carriers`
+            }
+        };
+
+        // Audience-specific prompt configurations
+        const audienceConfigs = {
+            '5-year-old': {
+                role: 'a patient kindergarten teacher who uses simple analogies with toys, candy, and piggy banks',
+                style: 'Use very simple words (1-2 syllables when possible). Compare everything to things a child knows: toys, allowance, sharing, saving coins in a piggy bank. Use fun comparisons. Keep it to 3-4 short sentences.',
+                fewShotExample: {
+                    question: "What is a company's revenue?",
+                    answer: "You know when you sell lemonade at your lemonade stand? All the money people give you for lemonade is like revenue! It's all the money that comes into your piggy bank from selling things."
+                }
+            },
+            'high-schooler': {
+                role: 'a cool economics teacher who makes finance relatable to teenagers',
+                style: 'Use everyday examples like part-time jobs, saving for a car, or running a small business. Explain the "why it matters" angle. Avoid jargon but introduce 1-2 real terms with simple definitions. Keep it conversational.',
+                fewShotExample: {
+                    question: "What is a company's revenue?",
+                    answer: "Revenue is basically all the money a company brings in from selling stuff - like if you worked at a coffee shop, it's the total from every latte and pastry sold. It's different from profit though - that's what's left after paying for coffee beans, rent, and your paycheck."
+                }
+            },
+            'college-student': {
+                role: 'a finance professor teaching an intro to corporate finance course',
+                style: 'Use proper financial terminology but explain each concept clearly. Include the formula or framework if relevant. Relate it to career applications (investment banking, equity research). Be educational but accessible.',
+                fewShotExample: {
+                    question: "What is a company's revenue?",
+                    answer: "Revenue, or 'top line', represents the total income generated from a company's primary business operations before any expenses are deducted. It's calculated as Price × Quantity for each product/service. As an analyst, you'd find this on the first line of the income statement and track its growth rate (YoY) to assess business momentum."
+                }
+            },
+            'finance-pro': {
+                role: 'a senior equity research analyst at a major investment bank',
+                style: 'Use precise financial terminology. Include relevant metrics, ratios, and industry comparisons. Discuss implications for valuation and investment thesis. Be concise and analytical. Reference relevant accounting standards or valuation methodologies if applicable.',
+                fewShotExample: {
+                    question: "What is a company's revenue?",
+                    answer: "Revenue per ASC 606 represents consideration expected from customer contracts, recognized when performance obligations are satisfied. Key analytical focus: organic vs. inorganic growth decomposition, revenue quality (recurring vs. one-time), ASP trends, and conversion to cash (DSO analysis). For valuation, we apply EV/Revenue multiples for high-growth or negative-EBITDA names."
+                }
+            }
+        };
+
+        // Chain of Thought templates
+        const chainOfThoughtTemplate = `
+REASONING APPROACH:
+Before giving your explanation, think through this step-by-step:
+1. First, identify the key concept being asked about
+2. Consider what this audience already knows and doesn't know
+3. Find an appropriate analogy or framework for this audience level
+4. Structure the explanation from simple to complex
+5. End with why this matters to them
+
+Show your reasoning in a <thinking> section, then provide the final explanation.`;
+
+        // Structured Output template
+        const structuredOutputTemplate = `
+OUTPUT FORMAT:
+Return your response as valid JSON with this structure:
+{
+    "concept": "the financial concept being explained",
+    "audience_level": "the target audience",
+    "analogy": "the main analogy or comparison used",
+    "explanation": "the main explanation text",
+    "key_takeaway": "one sentence summary of why this matters",
+    "complexity_score": 1-10
+}`;
+
+        // State
+        let selectedAudience = '5-year-old';
+
+        // DOM Elements
+        const apiKeyInput = document.getElementById('apiKey');
+        const topicSelect = document.getElementById('topic');
+        const audienceButtons = document.querySelectorAll('.audience-btn');
+        const explainBtn = document.getElementById('explainBtn');
+        const promptPreview = document.getElementById('promptPreview');
+        const resultDiv = document.getElementById('result');
+        const activeTechniquesDiv = document.getElementById('activeTechniques');
+
+        // Technique toggles
+        const fewShotToggle = document.getElementById('fewShot');
+        const chainOfThoughtToggle = document.getElementById('chainOfThought');
+        const structuredOutputToggle = document.getElementById('structuredOutput');
+        const temperatureSlider = document.getElementById('temperature');
+        const tempValueDisplay = document.getElementById('tempValue');
+        const resetPromptBtn = document.getElementById('resetPrompt');
+
+        // Event Listeners
+        audienceButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                audienceButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedAudience = btn.dataset.level;
+                updatePromptPreview();
+            });
+        });
+
+        topicSelect.addEventListener('change', updatePromptPreview);
+        fewShotToggle.addEventListener('change', updatePromptPreview);
+        chainOfThoughtToggle.addEventListener('change', updatePromptPreview);
+        structuredOutputToggle.addEventListener('change', updatePromptPreview);
+        temperatureSlider.addEventListener('input', () => {
+            tempValueDisplay.textContent = temperatureSlider.value;
+            updatePromptPreview();
+        });
+
+        resetPromptBtn.addEventListener('click', updatePromptPreview);
+
+        explainBtn.addEventListener('click', explain);
+
+        // Build the prompt with all techniques
+        function buildPrompt(topic, audience) {
+            const topicInfo = topicDetails[topic];
+            const audienceConfig = audienceConfigs[audience];
+
+            let prompt = `You are ${audienceConfig.role}.
+
+Your task is to explain the following financial concept about T-Mobile to someone at this level.
+
+STYLE GUIDELINES:
+${audienceConfig.style}`;
+
+            // Add Few-Shot Examples if enabled
+            if (fewShotToggle.checked) {
+                prompt += `
+
+═══════════════════════════════════════
+FEW-SHOT EXAMPLE (match this style):
+═══════════════════════════════════════
+Q: ${audienceConfig.fewShotExample.question}
+A: ${audienceConfig.fewShotExample.answer}
+═══════════════════════════════════════`;
+            }
+
+            // Add Chain of Thought if enabled
+            if (chainOfThoughtToggle.checked) {
+                prompt += `
+${chainOfThoughtTemplate}`;
+            }
+
+            // Add Structured Output if enabled
+            if (structuredOutputToggle.checked) {
+                prompt += `
+${structuredOutputTemplate}`;
+            }
+
+            prompt += `
+
+TOPIC: ${topicInfo.name}
+
+CONTEXT/DATA:
+${topicInfo.context}
+
+Now explain this in a way that's perfect for your audience.${chainOfThoughtToggle.checked ? ' Show your thinking first.' : ' Start directly with the explanation, no preamble.'}`;
+
+            return prompt;
+        }
+
+        function updateActiveTechniques() {
+            const techniques = [];
+            if (fewShotToggle.checked) techniques.push('<span class="tag blue">Few-Shot</span>');
+            if (chainOfThoughtToggle.checked) techniques.push('<span class="tag orange">Chain-of-Thought</span>');
+            if (structuredOutputToggle.checked) techniques.push('<span class="tag green">JSON Output</span>');
+            techniques.push(`<span class="tag">Temp: ${temperatureSlider.value}</span>`);
+            activeTechniquesDiv.innerHTML = techniques.join('');
+        }
+
+        function updatePromptPreview() {
+            const prompt = buildPrompt(topicSelect.value, selectedAudience);
+            promptPreview.value = prompt;
+            updateActiveTechniques();
+        }
+
+        async function explain() {
+            const apiKey = apiKeyInput.value.trim();
+            if (!apiKey) {
+                resultDiv.textContent = 'Please enter your OpenAI API key above.';
+                resultDiv.classList.add('error');
+                return;
+            }
+
+            // Use the (possibly edited) prompt from the textarea
+            const prompt = promptPreview.value;
+
+            // Show loading state
+            explainBtn.disabled = true;
+            resultDiv.classList.remove('error');
+            resultDiv.classList.add('loading');
+            resultDiv.innerHTML = '<div class="spinner"></div> Generating explanation...';
+
+            try {
+                const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'gpt-4o',
+                        max_tokens: 1500,
+                        temperature: parseFloat(temperatureSlider.value),
+                        messages: [
+                            { role: 'user', content: prompt }
+                        ]
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    throw new Error(data.error.message);
+                }
+
+                resultDiv.classList.remove('loading');
+
+                // If structured output, try to pretty-print JSON
+                let output = data.choices[0].message.content;
+                if (structuredOutputToggle.checked) {
+                    try {
+                        // Try to extract and format JSON
+                        const jsonMatch = output.match(/\{[\s\S]*\}/);
+                        if (jsonMatch) {
+                            const parsed = JSON.parse(jsonMatch[0]);
+                            output = JSON.stringify(parsed, null, 2);
+                        }
+                    } catch (e) {
+                        // If JSON parsing fails, show raw output
+                    }
+                }
+                resultDiv.textContent = output;
+
+            } catch (error) {
+                resultDiv.classList.remove('loading');
+                resultDiv.classList.add('error');
+                resultDiv.textContent = `Error: ${error.message}`;
+            } finally {
+                explainBtn.disabled = false;
+            }
+        }
+
+        // Initialize
+        updatePromptPreview();
+    </script>
+</body>
+</html>
